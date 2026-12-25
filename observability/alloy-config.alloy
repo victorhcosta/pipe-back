@@ -1,0 +1,44 @@
+// Pipe - Local observability configuration for Grafana OTel-LGTM (Grafana Alloy).
+//
+// This file is mounted into the lgtm container at /etc/alloy/config.alloy and
+// configures:
+//   * OTLP ingestion (gRPC 4317 / HTTP 4318) for metrics, logs and traces.
+//   * Prometheus scraping of the Pipe application, which runs on the host
+//     (reached via host.docker.internal, resolved through host-gateway).
+//
+// The embedded Grafana, Prometheus, Loki and Tempo instances store and surface
+// the telemetry. Metrics, logs and traces are correlated through the trace ID
+// propagated in the OpenTelemetry context.
+
+// OTLP receiver: accepts telemetry exported by the application and by the
+// OpenTelemetry instrumentation inside the application.
+otelcol.receiver.otlp "default" {
+  grpc {
+    listen_address = "0.0.0.0:4317"
+  }
+  http {
+    listen_address = "0.0.0.0:4318"
+  }
+}
+
+// Scrape the Pipe application Prometheus endpoint. The application runs on the
+// host (started with ./gradlew bootRun), not inside Docker, so we target
+// host.docker.internal:8080. On Linux, host.docker.internal does not resolve
+// automatically, hence the host-gateway extra_hosts entry in compose.
+prometheus.scrape "pipe" {
+  targets = [
+    {
+      __address__      = "host.docker.internal:8080"
+      __scheme__       = "http"
+      __metrics_path__ = "/actuator/prometheus"
+    },
+  ]
+  forward_to = [prometheus.remote_write.default.receiver]
+}
+
+// Forward scraped metrics to the embedded Prometheus server.
+prometheus.remote_write "default" {
+  endpoint {
+    url = "http://127.0.0.1:9090/api/v1/write"
+  }
+}

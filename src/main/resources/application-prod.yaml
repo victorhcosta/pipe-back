@@ -1,0 +1,39 @@
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+  data.redis:
+    host: ${REDIS_HOST}
+    port: ${REDIS_PORT}
+  mail:
+    host: ${SMTP_HOST}
+    port: ${SMTP_PORT}
+    from: ${MAIL_FROM}
+    username: ${SMTP_USERNAME}
+    password: ${SMTP_PASSWORD}
+    properties:
+      mail:
+        smtp:
+          auth: ${SMTP_AUTH:true}
+          starttls:
+            enable: ${SMTP_STARTTLS_ENABLE:true}
+management:
+  # Production observability is independently configurable; no local Docker
+  # service names or localhost references are used here.
+  otlp:
+    tracing:
+      enabled: ${TRACING_EXPORT_ENABLED:true}
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT}
+      headers: ${OTEL_EXPORTER_OTLP_HEADERS:}
+    metrics:
+      enabled: ${METRICS_EXPORT_ENABLED:true}
+    logging:
+      enabled: ${LOGGING_EXPORT_ENABLED:false}
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING:0.1}
+logging:
+  level:
+    root: info
+    com.pipe: info

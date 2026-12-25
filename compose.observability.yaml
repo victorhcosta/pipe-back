@@ -1,0 +1,50 @@
+# Pipe - Optional observability infrastructure (local development only)
+#
+# Uses the official Grafana OTel-LGTM distribution, which bundles Grafana,
+# Prometheus, Loki, Tempo and the OpenTelemetry Collector (Grafana Alloy).
+#
+# This stack is OPTIONAL: the application runs without it. Start it only when
+# you want to inspect metrics, logs and traces locally.
+#
+# Usage:
+#   docker compose \
+#     -f compose.yaml \
+#     -f compose.observability.yaml \
+#     up -d
+#
+#   docker compose \
+#     -f compose.yaml \
+#     -f compose.observability.yaml \
+#     down
+#
+# Volumes are kept when stopping (do not use -v unless you want to discard data).
+#
+# Notes on Docker networking (Linux):
+#   The application normally runs on the host (via Gradle), not inside Docker.
+#   Docker containers on Linux do not resolve host.docker.internal by default,
+#   so the Prometheus scraper targets host.docker.internal and we add
+#   `extra_hosts: ["host.docker.internal:host-gateway"]` so the container can
+#   reach the host-bound application.
+
+services:
+  lgtm:
+    image: grafana/otel-lgtm:0.44.0
+    container_name: pipe-lgtm
+    ports:
+      - "3000:3000"   # Grafana
+      - "9090:9090"   # Prometheus
+      - "3100:3100"   # Loki
+      - "3200:3200"   # Tempo
+      - "4317:4317"   # OTLP gRPC
+      - "4318:4318"   # OTLP HTTP
+    volumes:
+      - pipe_lgtm_data:/var/lib/lgtm
+      - ./observability/alloy-config.alloy:/etc/alloy/config.alloy:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - pipe-network
+    restart: unless-stopped
+
+volumes:
+  pipe_lgtm_data:

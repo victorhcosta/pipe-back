@@ -1,0 +1,72 @@
+# Pipe - Base infrastructure (local development only)
+#
+# Starts PostgreSQL, Redis and Mailpit. The observability stack is NOT part of
+# this file: it lives in compose.observability.yaml and must be started
+# independently when needed.
+#
+# Usage:
+#   docker compose up -d
+#   docker compose ps
+#   docker compose logs -f
+#   docker compose down   (volumes are kept)
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: pipe-postgres
+    environment:
+      POSTGRES_DB: ${DB_NAME:-pipe}
+      POSTGRES_USER: ${DB_USER:-pipe}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-change-me}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pipe_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-pipe} -d ${DB_NAME:-pipe}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - pipe-network
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: pipe-redis
+    # Append-only file persistence is appropriate for local development.
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - pipe_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    networks:
+      - pipe-network
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    container_name: pipe-mailpit
+    ports:
+      - "1025:1025"   # SMTP
+      - "8025:8025"   # Web interface
+    environment:
+      MP_SMTP_AUTH_ALLOW_INSECURE: "true"
+    networks:
+      - pipe-network
+    restart: unless-stopped
+
+networks:
+  pipe-network:
+    driver: bridge
+
+volumes:
+  pipe_postgres_data:
+  pipe_redis_data:
