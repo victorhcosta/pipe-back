@@ -1,0 +1,55 @@
+name: Enforce merge order
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+  pull_request_review:
+    types: [submitted]
+
+jobs:
+  check_order:
+    name: "Enforce merge order / check-order"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate merge order
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Cadeia protegida: dev -> staging -> prod -> main
+          # Branches de feature so podem fazer merge para dev.
+          # A partir do dev, segue a ordem estrita sem pular etapas.
+
+          declare -A REQUIRED_HEAD=(
+            ["staging"]="dev"
+            ["prod"]="staging"
+            ["main"]="prod"
+          )
+
+          head_branch="${{ github.head_ref }}"
+          base_branch="${{ github.base_ref }}"
+
+          echo "PR: $head_branch -> $base_branch"
+
+          # Se o destino e dev, qualquer origem e valida (feature branches vao direto pra dev)
+          if [[ "$base_branch" == "dev" ]]; then
+            echo "::notice::Merge valido para dev: $head_branch -> $base_branch"
+            exit 0
+          fi
+
+          # Se o destino esta na cadeia (staging, prod, main), a origem deve ser a branch anterior
+          if [[ -n "${REQUIRED_HEAD[$base_branch]:-}" ]]; then
+            expected_head="${REQUIRED_HEAD[$base_branch]}"
+            if [[ "$head_branch" != "$expected_head" ]]; then
+              echo "::error::Merge invalido: '$head_branch' nao pode fazer merge em '$base_branch'."
+              echo "::error::Ordem obrigatoria: dev -> staging -> prod -> main."
+              echo "::error::Feature branches devem ir primeiro para 'dev'."
+              echo "::error::Para fazer merge em '$base_branch', a origem deve ser '$expected_head'."
+              exit 1
+            fi
+            echo "::notice::Ordem de merge valida: $head_branch -> $base_branch"
+            exit 0
+          fi
+
+          # Qualquer outro destino (nao uma das 4 branches principais): permite
+          echo "::notice::Destino '$base_branch' nao esta na cadeia protegida. Liberado."
+          exit 0

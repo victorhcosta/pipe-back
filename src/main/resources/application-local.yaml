@@ -1,0 +1,28 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/${DB_NAME:pipe}
+    username: ${DB_USER:pipe}
+    password: ${DB_PASSWORD:change-me}
+  data.redis:
+    host: localhost
+    port: 6379
+  mail:
+    host: localhost
+    port: 1025
+    from: no-reply@pipe.local
+management:
+  # Local observability is optional and disabled by default. Set
+  # OBSERVABILITY_ENABLED=true and start the LGTM stack to export telemetry.
+  otlp:
+    tracing:
+      enabled: ${OBSERVABILITY_ENABLED:false}
+      endpoint: http://localhost:4318
+    metrics:
+      enabled: ${OBSERVABILITY_ENABLED:false}
+    logging:
+      enabled: ${OBSERVABILITY_ENABLED:false}
+logging:
+  level:
+    root: info
+    com.pipe: debug
+    org.springframework.sql: debug

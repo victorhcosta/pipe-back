@@ -1,0 +1,22 @@
+spring:
+  mail:
+    host: localhost
+    port: 1025
+  # Tests must not send real emails. The EmailProvider is mocked in automated
+  # tests, so no outbound mail is ever delivered from the test suite.
+management:
+  # Tests must not depend on an externally running Grafana stack.
+  otlp:
+    tracing:
+      enabled: false
+    metrics:
+      enabled: false
+    logging:
+      enabled: false
+  tracing:
+    sampling:
+      probability: 0
+logging:
+  level:
+    root: warn
+    com.pipe: warn
