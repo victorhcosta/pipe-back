@@ -5,7 +5,8 @@ on:
   pull_request:
 
 jobs:
-  "CI / test":
+  ci_test:
+    name: "CI / test"
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
