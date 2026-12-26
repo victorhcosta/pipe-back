@@ -5,6 +5,8 @@ build/
 # Environment files (never commit real .env with secrets)
 .env
 .env.*
+.dev.env
+.test.env
 !.env.example
 !gradle/wrapper/gradle-wrapper.jar
 !**/src/main/**/build/

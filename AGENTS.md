@@ -313,3 +313,15 @@ Never claim a test or command succeeded without actually running it.
 - Prefer incremental, reviewable changes.
 - Update documentation when implementation changes affect setup or architecture.
 - Never overwrite existing work without inspecting it first.
+
+## 17. Documentation synchronization
+
+Any change made to a `README.md` must be replicated to the other README (`README.md` ↔ `README.br.md`), keeping both in sync.
+
+## 18. Environment files — no read / no expose
+
+Agents must NOT read, display, transcribe, or otherwise expose the contents of any `.env`, `.dev.env`, `.test.env`, or similar local environment file. The only environment file whose contents may be shared is `.env.example`.
+
+- `.env`, `.dev.env`, `.test.env` are ignored by `.gitignore` and must never be committed.
+- When documenting usage, refer to `.env.example` and to variable names only — never to real values.
+- Do not use shell commands, `grep`, `cat`, `read`, or any other tool to fetch the contents of `.env.*` files other than `.env.example`.

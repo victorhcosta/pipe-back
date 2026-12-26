@@ -1,0 +1,78 @@
+# Pipe - Development infrastructure (alternate ports, paired with .dev.env)
+#
+# Starts PostgreSQL, Redis and Mailpit on the ports declared in .dev.env so this
+# stack can run alongside the base `compose.yaml` without port clashes.
+#
+# The application itself runs on the host (via Gradle) and connects to
+# localhost:<dev port>. Credentials and URLs come from .dev.env.
+#
+# Usage:
+#   docker compose --env-file .dev.env -f compose.dev.yaml up -d
+#   docker compose --env-file .dev.env -f compose.dev.yaml ps
+#   docker compose --env-file .dev.env -f compose.dev.yaml logs -f
+#   docker compose --env-file .dev.env -f compose.dev.yaml down   (volumes are kept)
+#
+# Notes:
+#   --env-file .dev.env makes Docker Compose use .dev.env (instead of .env) for
+#   variable interpolation. Without it, .env is loaded automatically and the
+#   ports would fall back to the base values (5432/6379/1025).
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: pipe-postgres-dev
+    environment:
+      POSTGRES_DB: ${DB_NAME:-pipe}
+      POSTGRES_USER: ${DB_USER:-pipe}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-change-me}
+    ports:
+      - "${DB_PORT:-5420}:5432"
+    volumes:
+      - pipe_postgres_dev_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-pipe} -d ${DB_NAME:-pipe}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - pipe-dev-network
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: pipe-redis-dev
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-6360}:6379"
+    volumes:
+      - pipe_redis_dev_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    networks:
+      - pipe-dev-network
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    container_name: pipe-mailpit-dev
+    ports:
+      - "${MAIL_PORT:-1010}:1025"   # SMTP
+      - "${MAIL_WEB_PORT:-8010}:8025"   # Web interface
+    environment:
+      MP_SMTP_AUTH_ALLOW_INSECURE: "true"
+    networks:
+      - pipe-dev-network
+    restart: unless-stopped
+
+networks:
+  pipe-dev-network:
+    driver: bridge
+
+volumes:
+  pipe_postgres_dev_data:
+  pipe_redis_dev_data:
